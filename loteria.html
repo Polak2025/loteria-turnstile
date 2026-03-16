@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+    <meta charset="UTF-8">
+    <title>Loteria – Paczka kart piłkarskich</title>
+    <style>
+        body {
+            font-family: "Times New Roman", serif;
+            background: #0b1220;
+            color: #f5f5f5;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+
+        .box {
+            background: #111827;
+            padding: 30px 40px;
+            border-radius: 14px;
+            text-align: center;
+            box-shadow: 0 0 25px rgba(0,0,0,0.6);
+            width: 420px;
+        }
+
+        h1 { margin-top: 0; }
+
+        .price { color: #a5b4fc; margin-bottom: 10px; }
+
+        .saldo {
+            font-size: 18px;
+            margin-bottom: 20px;
+            color: #4ade80;
+        }
+
+        button {
+            background: #22c55e;
+            color: #111827;
+            border: none;
+            padding: 12px 26px;
+            border-radius: 999px;
+            font-size: 17px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.2s;
+            margin: 5px;
+        }
+
+        button:disabled {
+            background: #555;
+            cursor: not-allowed;
+        }
+
+        /* PACZKA */
+        #pack {
+            width: 140px;
+            height: 180px;
+            background: linear-gradient(135deg, #1e293b, #334155);
+            border: 3px solid #475569;
+            border-radius: 10px;
+            margin: 20px auto;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .top-flap,
+        .bottom-flap {
+            position: absolute;
+            left: 0;
+            width: 100%;
+            height: 50%;
+            background: #1f2a3a;
+            transition: transform 0.6s ease-out;
+        }
+
+        .top-flap {
+            top: 0;
+            transform-origin: top;
+        }
+
+        .bottom-flap {
+            bottom: 0;
+            transform-origin: bottom;
+        }
+
+        .flash {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: radial-gradient(circle, rgba(255,255,255,0.9), transparent);
+            opacity: 0;
+            transition: opacity 0.4s ease-out;
+        }
+
+        @keyframes shake {
+            0% { transform: rotate(0deg); }
+            25% { transform: rotate(3deg); }
+            50% { transform: rotate(0deg); }
+            75% { transform: rotate(-3deg); }
+            100% { transform: rotate(0deg); }
+        }
+
+        /* KARTA – TU UŻYWAMY TWOJEGO PLIKU */
+        #card {
+            width: 100px;
+            height: 150px;
+            background-image: url("bundle005180b6bexp03_2.jpg");
+            background-size: cover;
+            background-position: center;
+            border-radius: 10px;
+            border: 2px solid #555;
+            position: absolute;
+            bottom: 10px;
+            left: 50%;
+            transform: translateX(-50%) translateY(40px) scale(0.8);
+            opacity: 0;
+            transition: transform 0.6s ease-out, opacity 0.6s ease-out;
+        }
+
+        #card.show {
+            transform: translateX(-50%) translateY(-40px) scale(1);
+            opacity: 1;
+        }
+
+        #loader {
+            width: 0%;
+            height: 10px;
+            background: #22c55e;
+            border-radius: 5px;
+            margin-top: 15px;
+            transition: width 0.1s linear;
+        }
+
+        #loaderBox {
+            width: 100%;
+            background: #1f2937;
+            border-radius: 5px;
+            height: 10px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        #result {
+            margin-top: 20px;
+            font-size: 20px;
+            min-height: 30px;
+        }
+
+        .win { color: #4ade80; font-weight: bold; }
+        .lose { color: #f87171; }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h1>Loteria kart piłkarskich</h1>
+
+    <div class="price">Udział: <strong>6 zł (z VAT)</strong></div>
+    <div class="saldo">Saldo: <span id="saldo">12</span> zł</div>
+
+    <button id="playBtn" onclick="startDraw()">Zagraj</button>
+    <button id="topUpBtn" onclick="topUp()" style="display:none;">Doładuj saldo (+12 zł)</button>
+
+    <div id="pack">
+        <div class="top-flap"></div>
+        <div class="bottom-flap"></div>
+        <div class="flash"></div>
+        <div id="card"></div>
+    </div>
+
+    <div id="loaderBox">
+        <div id="loader"></div>
+    </div>
+
+    <div id="result"></div>
+
+    <div style="font-size: 12px; margin-top: 10px; color: #9ca3af;">
+        Szansa wygranej: około 30%.
+    </div>
+</div>
+
+<script>
+    let saldo = 12;
+
+    function updateSaldo() {
+        document.getElementById("saldo").textContent = saldo;
+        document.getElementById("topUpBtn").style.display = saldo < 6 ? "inline-block" : "none";
+    }
+
+    function topUp() {
+        saldo += 12;
+        updateSaldo();
+        document.getElementById("result").innerHTML =
+            "<span class='win'>Saldo doładowane o 12 zł.</span>";
+    }
+
+    function startDraw() {
+        const btn = document.getElementById("playBtn");
+        const result = document.getElementById("result");
+        const loaderBox = document.getElementById("loaderBox");
+        const loader = document.getElementById("loader");
+
+        const topFlap = document.querySelector(".top-flap");
+        const bottomFlap = document.querySelector(".bottom-flap");
+        const flash = document.querySelector(".flash");
+        const pack = document.getElementById("pack");
+        const card = document.getElementById("card");
+
+        if (saldo < 6) {
+            result.innerHTML = "<span class='lose'>Masz za mało środków.</span>";
+            return;
+        }
+
+        saldo -= 6;
+        updateSaldo();
+
+        result.textContent = "";
+        loader.style.width = "0%";
+        loaderBox.style.display = "block";
+
+        btn.disabled = true;
+
+        pack.style.animation = "shake 0.2s infinite";
+        card.classList.remove("show");
+
+        let progress = 0;
+        const loadInterval = setInterval(() => {
+            progress += 5;
+            loader.style.width = progress + "%";
+        }, 100);
+
+        setTimeout(() => {
+            clearInterval(loadInterval);
+            loaderBox.style.display = "none";
+            pack.style.animation = "none";
+
+            const winChance = 0.30;
+            const random = Math.random();
+
+            topFlap.style.transform = "rotateX(-90deg)";
+            bottomFlap.style.transform = "rotateX(90deg)";
+
+            if (random < winChance) {
+                saldo += 20;
+                updateSaldo();
+
+                flash.style.opacity = 1;
+                setTimeout(() => flash.style.opacity = 0, 400);
+
+                result.innerHTML = "<span class='win'>Wygrałeś paczkę kart! (+20 zł)</span>";
+
+                setTimeout(() => {
+                    card.classList.add("show");
+                }, 400);
+            } else {
+                result.innerHTML = "<span class='lose'>Brak wygranej.</span>";
+            }
+
+            btn.disabled = false;
+
+            setTimeout(() => {
+                topFlap.style.transform = "rotateX(0deg)";
+                bottomFlap.style.transform = "rotateX(0deg)";
+                card.classList.remove("show");
+            }, 2500);
+
+        }, 2000);
+    }
+</script>
+
+</body>
+</html>
